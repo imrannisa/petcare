@@ -4,6 +4,7 @@ import 'dart:io';
 class Pet {
   final String name;
   final String type;
+  final String breed;
   final String age;
   final List<String> colors;
   final String? imagePath;
@@ -11,6 +12,7 @@ class Pet {
   Pet({
     required this.name,
     required this.type,
+    required this.breed,
     required this.age,
     required this.colors,
     this.imagePath,
@@ -22,6 +24,7 @@ class Pet {
     return {
       'name': name,
       'type': type,
+      'breed': breed,
       'age': age,
       'colors': colors,
       'imagePath': imagePath,
@@ -32,6 +35,7 @@ class Pet {
     return Pet(
       name: map['name'] ?? '',
       type: map['type'] ?? '',
+      breed: map['breed'] ?? '',
       age: map['age'] ?? '',
       colors: List<String>.from(map['colors'] ?? []),
       imagePath: map['imagePath'],

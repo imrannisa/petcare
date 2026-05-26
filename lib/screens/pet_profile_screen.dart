@@ -1,10 +1,20 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../models/pet.dart';
 
 class PetProfileScreen extends StatefulWidget {
-  const PetProfileScreen({super.key});
+  final String? initialType;
+  final String? initialBreed;
+  final String? initialImagePath;
+
+  const PetProfileScreen({
+    super.key,
+    this.initialType,
+    this.initialBreed,
+    this.initialImagePath,
+  });
 
   @override
   State<PetProfileScreen> createState() => _PetProfileScreenState();
@@ -15,6 +25,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController ageController = TextEditingController();
+  final TextEditingController breedController = TextEditingController();
 
   final List<String> petTypes = ['Kedi', 'Köpek'];
   String? selectedType;
@@ -33,8 +44,21 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   List<String> selectedColors = [];
 
+  @override
+  void initState() {
+    super.initState();
+
+    selectedType = widget.initialType;
+    breedController.text = widget.initialBreed ?? '';
+
+    if (widget.initialImagePath != null && widget.initialImagePath!.isNotEmpty) {
+      _image = File(widget.initialImagePath!);
+    }
+  }
+
   Future<void> pickImage() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+
     if (picked != null) {
       setState(() {
         _image = File(picked.path);
@@ -45,11 +69,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   void savePet() {
     final name = nameController.text.trim();
     final age = ageController.text.trim();
+    final breed = breedController.text.trim();
 
-    if (name.isEmpty || selectedType == null || age.isEmpty) {
+    if (name.isEmpty || selectedType == null || breed.isEmpty || age.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lütfen isim, tür ve yaş bilgilerini doldurun'),
+          content: Text('Lütfen isim, tür, cins ve yaş bilgilerini doldurun'),
         ),
       );
       return;
@@ -67,6 +92,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     final pet = Pet(
       name: name,
       type: selectedType!,
+      breed: breed,
       age: age,
       colors: selectedColors,
       imagePath: _image?.path,
@@ -79,6 +105,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   void dispose() {
     nameController.dispose();
     ageController.dispose();
+    breedController.dispose();
     super.dispose();
   }
 
@@ -108,9 +135,45 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     );
   }
 
+  Widget _buildAiInfoCard() {
+    if (widget.initialBreed == null || widget.initialBreed!.isEmpty) {
+      return const SizedBox();
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.teal.shade100),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: Colors.teal.shade50,
+            child: const Icon(Icons.psychology, color: Colors.teal),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'AI tahmin sonucu profile aktarıldı: ${widget.initialBreed}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: Colors.teal,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
         title: const Text('Evcil Hayvan Profili'),
         centerTitle: true,
@@ -127,6 +190,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildAiInfoCard(),
+
               Center(
                 child: GestureDetector(
                   onTap: pickImage,
@@ -144,7 +209,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   ),
                 ),
               ),
+
               const SizedBox(height: 10),
+
               const Center(
                 child: Text(
                   'Fotoğraf eklemek için tıkla',
@@ -197,6 +264,21 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               const SizedBox(height: 14),
 
               TextField(
+                controller: breedController,
+                decoration: InputDecoration(
+                  labelText: 'Cins',
+                  hintText: 'Örn: Toy Terrier',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              TextField(
                 controller: ageController,
                 decoration: InputDecoration(
                   labelText: 'Yaş',
@@ -219,6 +301,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 10),
 
               Container(
@@ -237,8 +320,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 48,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   onPressed: savePet,
+                  icon: const Icon(Icons.save),
+                  label: const Text('Kaydet'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.teal,
                     foregroundColor: Colors.white,
@@ -246,7 +331,6 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text('Kaydet'),
                 ),
               ),
             ],
