@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'pet_profile_screen.dart';
 
 import '../services/breed_classifier_service.dart';
 import '../services/breed_care_recommendation_service.dart';
+import '../services/pet_storage.dart';
 
 class AIDetectionScreen extends StatefulWidget {
   const AIDetectionScreen({super.key});
@@ -92,7 +94,32 @@ class _AIDetectionScreenState extends State<AIDetectionScreen> {
       print('PREDICTION ERROR: $e');
     }
   }
+Future<void> _savePredictionToProfile() async {
+  final pet = await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => PetProfileScreen(
+        initialType: 'Köpek',
+        initialBreed: _result,
+        initialImagePath: _selectedImage?.path,
+      ),
+    ),
+  );
 
+  if (!mounted) return;
+
+  if (pet != null) {
+    await PetStorage.addPet(pet);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('AI sonucu evcil hayvan profiline kaydedildi.'),
+      ),
+    );
+  }
+}
   Future<Widget> _buildSelectedImage() async {
     if (_selectedImage == null) {
       return Column(
@@ -440,6 +467,25 @@ class _AIDetectionScreenState extends State<AIDetectionScreen> {
                     ),
                   ),
                 ),
+                if (hasPrediction) ...[
+  const SizedBox(height: 14),
+  SizedBox(
+    width: double.infinity,
+    height: 48,
+    child: ElevatedButton.icon(
+      onPressed: _savePredictionToProfile,
+      icon: const Icon(Icons.pets),
+      label: const Text('Bu Sonucu Profile Kaydet'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+    ),
+  ),
+],
               ],
             ),
           ),
