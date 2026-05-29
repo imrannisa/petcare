@@ -195,7 +195,67 @@ class _VaccineScreenState extends State<VaccineScreen> {
 
     return DateTime(newYear, newMonth, newDay);
   }
+DateTime? _parseDate(String dateText) {
+  try {
+    final parts = dateText.split('.');
 
+    if (parts.length != 3) return null;
+
+    final day = int.parse(parts[0]);
+    final month = int.parse(parts[1]);
+    final year = int.parse(parts[2]);
+
+    return DateTime(year, month, day);
+  } catch (_) {
+    return null;
+  }
+}
+
+String _getVaccineStatus(String nextDateText) {
+  final nextDate = _parseDate(nextDateText);
+
+  if (nextDate == null) return 'Bilinmiyor';
+
+  final today = DateTime.now();
+  final todayOnly = DateTime(today.year, today.month, today.day);
+  final nextOnly = DateTime(nextDate.year, nextDate.month, nextDate.day);
+
+  final difference = nextOnly.difference(todayOnly).inDays;
+
+  if (difference < 0) {
+    return 'Gecikti';
+  } else if (difference <= 7) {
+    return 'Yaklaşıyor';
+  } else {
+    return 'Planlandı';
+  }
+}
+
+Color _getStatusColor(String status) {
+  switch (status) {
+    case 'Gecikti':
+      return Colors.red;
+    case 'Yaklaşıyor':
+      return Colors.orange;
+    case 'Planlandı':
+      return Colors.teal;
+    default:
+      return Colors.grey;
+  }
+}
+
+IconData _getStatusIcon(String status) {
+  switch (status) {
+    case 'Gecikti':
+      return Icons.warning_amber_rounded;
+    case 'Yaklaşıyor':
+      return Icons.notifications_active;
+    case 'Planlandı':
+      return Icons.check_circle;
+    default:
+      return Icons.info;
+  }
+}
   Future<void> _addVaccine() async {
     final pet = selectedPet;
     final vaccineOption = selectedVaccineOption;
@@ -550,8 +610,10 @@ class _VaccineScreenState extends State<VaccineScreen> {
                           physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             final vaccine = _vaccines[index];
+final status = _getVaccineStatus(vaccine.nextDate);
+final statusColor = _getStatusColor(status);
 
-                            return Padding(
+return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: Dismissible(
                                 key: ValueKey(
@@ -595,14 +657,14 @@ class _VaccineScreenState extends State<VaccineScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      CircleAvatar(
-                                        radius: 24,
-                                        backgroundColor: Colors.teal.shade50,
-                                        child: const Icon(
-                                          Icons.vaccines,
-                                          color: Colors.teal,
-                                        ),
-                                      ),
+                                     CircleAvatar(
+  radius: 24,
+  backgroundColor: statusColor.withOpacity(0.12),
+  child: Icon(
+    Icons.vaccines,
+    color: statusColor,
+  ),
+),
                                       const SizedBox(width: 14),
                                       Expanded(
                                         child: Column(
@@ -624,24 +686,36 @@ class _VaccineScreenState extends State<VaccineScreen> {
                                             ),
                                             const SizedBox(height: 6),
                                             Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: 8,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.teal.shade50,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: Text(
-                                                'Sonraki tarih: ${vaccine.nextDate}',
-                                                style: const TextStyle(
-                                                  color: Colors.teal,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
+  padding: const EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical: 8,
+  ),
+  decoration: BoxDecoration(
+    color: statusColor.withOpacity(0.10),
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: statusColor.withOpacity(0.30)),
+  ),
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(
+        _getStatusIcon(status),
+        size: 18,
+        color: statusColor,
+      ),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          '$status • Sonraki tarih: ${vaccine.nextDate}',
+          style: TextStyle(
+            color: statusColor,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    ],
+  ),
+),
                                           ],
                                         ),
                                       ),

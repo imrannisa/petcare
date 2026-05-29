@@ -199,6 +199,163 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         return Colors.teal;
     }
   }
+  Map<String, String> getBreedExerciseRecommendation(Pet pet) {
+  final type = pet.type.toLowerCase();
+  final breed = pet.breed.toLowerCase();
+
+  if (type.contains('kedi')) {
+    return {
+      'title': '${pet.name} için kedi egzersiz önerisi',
+      'description':
+          'Kediler için kısa süreli ama sık oyun seansları önerilir. Tırmanma, oyuncak avlama ve zihinsel aktivite günlük bakım için faydalıdır.',
+      'duration': '10-20 dk',
+      'level': 'Hafif',
+    };
+  }
+
+  if (breed.contains('weimaraner')) {
+    return {
+      'title': '${pet.name} için yüksek enerji önerisi',
+      'description':
+          'Weimaraner yüksek enerjili bir ırktır. Günlük uzun yürüyüş, koşu ve oyun aktiviteleri önerilir.',
+      'duration': '60-90 dk',
+      'level': 'Yoğun',
+    };
+  }
+
+  if (breed.contains('toy terrier') ||
+      breed.contains('chihuahua') ||
+      breed.contains('pomeranian')) {
+    return {
+      'title': '${pet.name} için küçük ırk önerisi',
+      'description':
+          'Küçük ırklar için kısa yürüyüşler ve ev içi oyunlar yeterlidir. Aşırı yorucu aktivitelerden kaçınılmalıdır.',
+      'duration': '20-30 dk',
+      'level': 'Hafif',
+    };
+  }
+
+  if (breed.contains('golden') ||
+      breed.contains('labrador') ||
+      breed.contains('husky') ||
+      breed.contains('border collie')) {
+    return {
+      'title': '${pet.name} için aktif ırk önerisi',
+      'description':
+          'Bu cinsler hareketli yapıya sahiptir. Günlük yürüyüş, koşu ve oyun aktiviteleri düzenli yapılmalıdır.',
+      'duration': '45-75 dk',
+      'level': 'Orta',
+    };
+  }
+
+  return {
+    'title': '${pet.name} için genel egzersiz önerisi',
+    'description':
+        'Günlük düzenli yürüyüş ve oyun aktiviteleri fiziksel sağlık ve stres kontrolü için önerilir.',
+    'duration': '30 dk',
+    'level': 'Orta',
+  };
+}
+Widget _buildSmartExerciseRecommendation(Pet pet) {
+  final recommendation = getBreedExerciseRecommendation(pet);
+  final color = levelColor(recommendation['level'] ?? 'Orta');
+
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: color.withOpacity(0.12),
+              child: Icon(Icons.auto_awesome, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                recommendation['title'] ?? 'Egzersiz önerisi',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          recommendation['description'] ?? '',
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            fontSize: 14,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(
+              avatar: const Icon(Icons.timer, size: 18),
+              label: Text('Önerilen süre: ${recommendation['duration']}'),
+              backgroundColor: Colors.teal.shade50,
+            ),
+            Chip(
+              avatar: Icon(Icons.local_fire_department, size: 18, color: color),
+              label: Text('Seviye: ${recommendation['level']}'),
+              backgroundColor: color.withOpacity(0.12),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              setState(() {
+                _activityController.text =
+                    pet.type.toLowerCase().contains('kedi')
+                        ? 'Ev İçi Oyun'
+                        : 'Yürüyüş';
+                _durationController.text =
+                    (recommendation['duration'] ?? '30 dk')
+                        .replaceAll(' dk', '')
+                        .split('-')
+                        .first
+                        .trim();
+                _noteController.text = recommendation['description'] ?? '';
+                _selectedLevel = recommendation['level'] ?? 'Orta';
+              });
+            },
+            icon: const Icon(Icons.add_task),
+            label: const Text('Bu Öneriyi Forma Aktar'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.teal,
+              side: const BorderSide(color: Colors.teal),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   void showEditDialog(int index, ExercisePlan plan) {
     final activityController = TextEditingController(text: plan.activity);
@@ -353,6 +510,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             ),
                           ),
                           const SizedBox(width: 14),
+                        
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,6 +558,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  if (pet != null) ...[
+  _buildSmartExerciseRecommendation(pet),
+  const SizedBox(height: 14),
+],
+
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),

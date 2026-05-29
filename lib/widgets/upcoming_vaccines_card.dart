@@ -57,7 +57,9 @@ class _UpcomingVaccinesCardState extends State<UpcomingVaccinesCard> {
     final target = _parseDate(nextDate);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    return target.difference(today).inDays;
+    final targetOnly = DateTime(target.year, target.month, target.day);
+
+    return targetOnly.difference(today).inDays;
   }
 
   List<Vaccine> get _importantVaccines {
@@ -74,19 +76,148 @@ class _UpcomingVaccinesCardState extends State<UpcomingVaccinesCard> {
   }
 
   IconData _statusIcon(int days) {
-    if (days < 0) return Icons.warning_rounded;
+    if (days < 0) return Icons.warning_amber_rounded;
+    if (days == 0) return Icons.today;
     if (days <= 3) return Icons.notifications_active;
-    return Icons.calendar_today;
+    return Icons.event_available;
   }
 
   String _statusText(int days) {
     if (days < 0) {
       return '${days.abs()} gün gecikti';
-    } else if (days == 0) {
-      return 'Bugün';
-    } else {
-      return '$days gün kaldı';
     }
+
+    if (days == 0) {
+      return 'Bugün';
+    }
+
+    return '$days gün kaldı';
+  }
+
+  String _statusTitle(int days) {
+    if (days < 0) return 'Geciken aşı';
+    if (days == 0) return 'Bugün yapılmalı';
+    if (days <= 3) return 'Çok yaklaştı';
+    return 'Yaklaşıyor';
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.teal.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.teal.shade100),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: Colors.white,
+            child: Icon(
+              Icons.celebration,
+              color: Colors.teal.shade400,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Önümüzdeki 7 gün içinde yaklaşan veya geciken aşı yok.',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVaccineItem(Vaccine vaccine) {
+    final days = _daysLeft(vaccine.nextDate);
+    final color = _statusColor(days);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.20)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 19,
+            backgroundColor: color.withOpacity(0.15),
+            child: Icon(
+              _statusIcon(days),
+              color: color,
+              size: 20,
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _statusTitle(days),
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  vaccine.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${vaccine.petName} için • ${vaccine.nextDate}',
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 9,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              _statusText(days),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 11.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -95,133 +226,94 @@ class _UpcomingVaccinesCardState extends State<UpcomingVaccinesCard> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             children: [
               CircleAvatar(
+                radius: 20,
                 backgroundColor: Colors.teal.shade50,
-                child: const Icon(Icons.vaccines, color: Colors.teal),
+                child: const Icon(
+                  Icons.vaccines,
+                  color: Colors.teal,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'Yaklaşan Aşılar',
+                  'Aşı Hatırlatmaları',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
+              if (importantVaccines.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade50,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${importantVaccines.length} kayıt',
+                    style: const TextStyle(
+                      color: Colors.teal,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
             ],
+          ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            'Yaklaşan veya geciken aşıları buradan takip edebilirsin.',
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 13,
+            ),
           ),
 
           const SizedBox(height: 14),
 
           if (importantVaccines.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.teal.shade50,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Text(
-                'Önümüzdeki 7 gün içinde yaklaşan veya geciken aşı yok 🎉',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-            )
+            _buildEmptyState()
           else
             Column(
-              children: importantVaccines.take(4).map((vaccine) {
+              children: importantVaccines.take(4).map(_buildVaccineItem).toList(),
+            ),
 
-                final days = _daysLeft(vaccine.nextDate);
-                final color = _statusColor(days);
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: color.withOpacity(0.25)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      Icon(_statusIcon(days), color: color),
-
-                      const SizedBox(width: 10),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-
-                            Text(
-                              vaccine.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                            ),
-
-                            const SizedBox(height: 4),
-
-                            Text('${vaccine.petName} için'),
-
-                            const SizedBox(height: 4),
-
-                            Text(
-                              'Tarih: ${vaccine.nextDate}',
-                              style: const TextStyle(
-                                color: Colors.black54,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          _statusText(days),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-
-              }).toList(),
+          if (importantVaccines.length > 4)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '+${importantVaccines.length - 4} aşı daha var',
+                style: const TextStyle(
+                  color: Colors.teal,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ),
         ],
       ),
