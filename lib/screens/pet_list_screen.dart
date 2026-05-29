@@ -1,8 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+
 import '../models/pet.dart';
 import '../services/pet_storage.dart';
+
 import 'pet_profile_screen.dart';
+import 'ai_detection_screen.dart';
+import 'pet_detail_screen.dart';
 
 class PetListScreen extends StatefulWidget {
   const PetListScreen({super.key});
@@ -36,6 +40,15 @@ class _PetListScreenState extends State<PetListScreen> {
     loadPets();
   }
 
+  void _openPetDetail(Pet pet) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PetDetailScreen(pet: pet),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete(int index) async {
     final result = await showDialog<bool>(
       context: context,
@@ -67,6 +80,7 @@ class _PetListScreenState extends State<PetListScreen> {
       await deletePet(index);
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Evcil hayvan silindi')),
       );
@@ -76,16 +90,17 @@ class _PetListScreenState extends State<PetListScreen> {
   Widget _buildPetImage(Pet pet) {
     if (pet.imagePath != null && pet.imagePath!.isNotEmpty) {
       final file = File(pet.imagePath!);
+
       if (file.existsSync()) {
         return CircleAvatar(
-          radius: 28,
+          radius: 30,
           backgroundImage: FileImage(file),
         );
       }
     }
 
     return CircleAvatar(
-      radius: 28,
+      radius: 30,
       backgroundColor: Colors.teal.shade100,
       child: const Icon(Icons.pets, color: Colors.teal),
     );
@@ -115,7 +130,10 @@ class _PetListScreenState extends State<PetListScreen> {
             const Text(
               'Sağ alttaki + butonuna basarak ilk evcil hayvanını ekleyebilirsin.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 15,
+                color: Colors.black54,
+              ),
             ),
           ],
         ),
@@ -124,6 +142,9 @@ class _PetListScreenState extends State<PetListScreen> {
   }
 
   Widget _buildPetCard(Pet pet, int index) {
+    final breedText =
+        pet.breed.trim().isEmpty ? 'Cins belirtilmedi' : pet.breed;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
@@ -141,63 +162,86 @@ class _PetListScreenState extends State<PetListScreen> {
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildPetImage(pet),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pet.name,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _openPetDetail(pet),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildPetImage(pet),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _infoChip(Icons.category, pet.type),
-                          _infoChip(Icons.cake, '${pet.age} yaş'),
+                          Text(
+                            pet.name,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _infoChip(Icons.category, pet.type),
+                              _infoChip(Icons.pets, breedText),
+                              _infoChip(Icons.cake, '${pet.age} yaş'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Renkler: ${pet.colors.join(", ")}',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Detayları görmek için karta dokun',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Renkler: ${pet.colors.join(", ")}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: Colors.teal,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
+
             const SizedBox(height: 14),
+
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.memory),
-                    label: const Text('CNN Tahmini'),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'CNN modeli entegrasyonu daha sonra eklenecek',
-                          ),
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.psychology),
+                    label: const Text('AI Cins Tahmini Yap'),
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AIDetectionScreen(),
                         ),
                       );
+
+                      loadPets();
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal,
-                      foregroundColor: Colors.white,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.teal,
+                      side: const BorderSide(color: Colors.teal),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -229,7 +273,11 @@ class _PetListScreenState extends State<PetListScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.teal),
+          Icon(
+            icon,
+            size: 16,
+            color: Colors.teal,
+          ),
           const SizedBox(width: 6),
           Text(
             text,
@@ -247,6 +295,7 @@ class _PetListScreenState extends State<PetListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
         title: const Text('Evcil Hayvanlarım'),
         centerTitle: true,
@@ -275,6 +324,7 @@ class _PetListScreenState extends State<PetListScreen> {
             await addPet(newPet);
 
             if (!mounted) return;
+
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Evcil hayvan eklendi')),
             );

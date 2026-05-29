@@ -199,41 +199,268 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // LAST PET
   Widget _buildLastPetCard() {
-    if (lastPetName == '-') return const SizedBox();
+  if (lastPetName == '-') return const SizedBox();
 
+  return Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          blurRadius: 12,
+          color: Colors.black.withOpacity(0.05),
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            color: Colors.teal,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Icon(
+            Icons.pets,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Son Eklenen Evcil Hayvan",
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                lastPetName,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Icon(
+          Icons.chevron_right,
+          color: Colors.teal,
+        ),
+      ],
+    ),
+  );
+}
+  DateTime? _parseDate(String dateText) {
+  try {
+    final parts = dateText.split('.');
+
+    if (parts.length != 3) return null;
+
+    final day = int.parse(parts[0]);
+    final month = int.parse(parts[1]);
+    final year = int.parse(parts[2]);
+
+    return DateTime(year, month, day);
+  } catch (_) {
+    return null;
+  }
+}
+
+Widget _buildTodayCareTasks() {
+  final pets = PetStorage.getPets();
+  final allVaccines = VaccineStorage.getAllVaccines();
+
+  final List<Map<String, dynamic>> tasks = [];
+
+  for (final pet in pets) {
+    tasks.add({
+      'icon': Icons.restaurant,
+      'title': '${pet.name} için beslenme kontrolü',
+      'subtitle': 'Mama ve su kabını kontrol et.',
+      'color': Colors.teal,
+    });
+
+    if (pet.type.toLowerCase().contains('köpek') ||
+        pet.type.toLowerCase().contains('kopek')) {
+      tasks.add({
+        'icon': Icons.directions_run,
+        'title': '${pet.name} için egzersiz zamanı',
+        'subtitle': '${pet.breed.isNotEmpty ? pet.breed : pet.type} için günlük yürüyüş veya oyun önerilir.',
+        'color': Colors.orange,
+      });
+    }
+
+    if (pet.type.toLowerCase().contains('kedi')) {
+      tasks.add({
+        'icon': Icons.cleaning_services,
+        'title': '${pet.name} için temizlik kontrolü',
+        'subtitle': 'Kum kabı, tüy bakımı ve su kabı kontrol edilebilir.',
+        'color': Colors.purple,
+      });
+    }
+  }
+
+  for (final vaccine in allVaccines) {
+    final nextDate = _parseDate(vaccine.nextDate);
+
+    if (nextDate == null) continue;
+
+    final today = DateTime.now();
+    final todayOnly = DateTime(today.year, today.month, today.day);
+    final nextOnly = DateTime(nextDate.year, nextDate.month, nextDate.day);
+
+    final difference = nextOnly.difference(todayOnly).inDays;
+
+    if (difference < 0) {
+      tasks.insert(0, {
+        'icon': Icons.warning_amber_rounded,
+        'title': '${vaccine.petName} için ${vaccine.name} gecikti',
+        'subtitle': 'Sonraki tarih: ${vaccine.nextDate}',
+        'color': Colors.red,
+      });
+    } else if (difference <= 7) {
+      tasks.insert(0, {
+        'icon': Icons.notifications_active,
+        'title': '${vaccine.petName} için ${vaccine.name} yaklaşıyor',
+        'subtitle': 'Sonraki tarih: ${vaccine.nextDate}',
+        'color': Colors.orange,
+      });
+    }
+  }
+
+  if (tasks.isEmpty) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              blurRadius: 10,
-              color: Colors.black.withOpacity(0.05),
-              offset: const Offset(0, 5))
+            blurRadius: 10,
+            color: Colors.black.withOpacity(0.04),
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-              radius: 28,
-              backgroundColor: Colors.teal,
-              child: Icon(Icons.pets, color: Colors.white)),
-          const SizedBox(width: 14),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(lastPetName,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold)),
-                const Text("Son eklenen evcil hayvan",
-                    style: TextStyle(color: Colors.grey))
-              ])),
+          CircleAvatar(
+            backgroundColor: Colors.teal.shade50,
+            child: const Icon(Icons.check_circle, color: Colors.teal),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Bugün için bakım görevi bulunmuyor.',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
   }
+
+  return Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: [
+        BoxShadow(
+          blurRadius: 10,
+          color: Colors.black.withOpacity(0.04),
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.teal.shade50,
+              child: const Icon(Icons.task_alt, color: Colors.teal),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Bugünkü Bakım Görevleri',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ...tasks.take(5).map((task) {
+          final color = task['color'] as Color;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withOpacity(0.18)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: color.withOpacity(0.15),
+                  child: Icon(
+                    task['icon'] as IconData,
+                    size: 18,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        task['title'] as String,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        task['subtitle'] as String,
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontSize: 13,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ],
+    ),
+  );
+}
 
   // VACCINE TIMELINE
   Widget _buildVaccineTimeline() {
@@ -353,25 +580,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _buildWelcomeBanner(),
-            const SizedBox(height: 20),
-            const OverdueVaccinesBanner(),
-            const SizedBox(height: 20),
-            _buildStatsRow(),
-            const SizedBox(height: 20),
-            _buildLastPetCard(),
-            const SizedBox(height: 20),
-            _buildProfileCard(),
-            const SizedBox(height: 20),
-            const Text("Hızlı Erişim",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 12),
-            _buildQuickAccessGrid(),
-            const SizedBox(height: 20),
-            _buildVaccineTimeline(),
-            const SizedBox(height: 20),
-            const UpcomingVaccinesCard(),
-          ],
+  _buildWelcomeBanner(),
+
+  const SizedBox(height: 20),
+
+  const OverdueVaccinesBanner(),
+
+  const SizedBox(height: 20),
+
+  _buildStatsRow(),
+
+  const SizedBox(height: 20),
+
+  const Text(
+    "Hızlı Erişim",
+    style: TextStyle(
+      fontWeight: FontWeight.bold,
+      fontSize: 18,
+    ),
+  ),
+
+  const SizedBox(height: 12),
+
+  _buildQuickAccessGrid(),
+
+  const SizedBox(height: 20),
+
+  _buildTodayCareTasks(),
+
+  const SizedBox(height: 20),
+
+  _buildLastPetCard(),
+
+  const SizedBox(height: 20),
+
+  const UpcomingVaccinesCard(),
+],
         ),
       ),
     );
